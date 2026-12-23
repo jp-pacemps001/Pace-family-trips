@@ -227,6 +227,54 @@ body[data-hub="past"] .dock{display:none}
 .day-photo img{position:relative;z-index:1}
 .past-card .ph img{position:absolute;inset:0;z-index:1}
 
+.status-pill{
+  display:inline-flex;align-items:center;max-width:100%;
+  border-radius:999px;padding:6px 11px;font-size:12px;font-weight:800;line-height:1.35;
+  white-space:normal;overflow-wrap:anywhere;
+}
+.status-pill.green{background:var(--pine-soft);color:var(--pine);border:1px solid #c9dbd3}
+.status-pill.red{background:var(--cran-soft);color:var(--cran);border:1px solid #efc9ce}
+.status-pill.amber{background:var(--gold-soft);color:#6b4f1f;border:1px solid #ead9b8}
+.checked-at{display:block;margin-top:6px;font-size:12px;font-weight:700;color:var(--muted)}
+.alt-wrap{margin-top:16px}
+.alt-kicker{margin:0 2px 8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:800;font-family:var(--sans)}
+.alt-lead{margin:0 2px 10px;color:var(--muted);font-size:14px;font-weight:700}
+.alt-card,.status-block,.webcam-card{
+  background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow-sm);
+}
+.alt-card + .alt-card,.status-block + .alt-card{margin-top:12px}
+.alt-gallery{
+  display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+  background:#e7efe8;max-width:100%;
+}
+.alt-gallery figure{
+  flex:0 0 88%;scroll-snap-align:start;margin:0;position:relative;aspect-ratio:16/10;
+  background:linear-gradient(160deg,#dfe9ea,#b9ccca);min-width:0;
+}
+.alt-gallery img{width:100%;height:100%;object-fit:cover}
+.alt-gallery figcaption{
+  position:absolute;left:0;right:0;bottom:0;padding:8px 10px;font-size:12px;color:#fff;font-weight:700;
+  background:linear-gradient(transparent,rgba(16,32,26,.8));
+}
+.alt-body,.status-block .alt-body,.webcam-card .body{padding:14px 16px 16px}
+.alt-meta{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.alt-chip{background:var(--pine-soft);color:var(--pine);border-radius:999px;padding:5px 10px;font-size:13px;font-weight:700}
+.status-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.status-list li{background:#fff;border:1px solid #efe6d8;border-radius:14px;padding:10px 12px}
+.status-list .name{display:block;font-weight:800;margin-bottom:6px}
+.status-list .detail{display:block;margin-top:6px;color:var(--muted);font-size:14px;font-weight:700}
+.alt-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.alt-actions .btn{flex:1 1 148px;text-align:center}
+.day-jump{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;font-weight:800}
+.webcam-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.webcam-card .thumb{position:relative;aspect-ratio:16/9;background:linear-gradient(160deg,#dfe9ea,#b9ccca)}
+.webcam-card .thumb img{width:100%;height:100%;object-fit:cover}
+.webcam-live{
+  display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:10px;
+  border-radius:12px;background:var(--pine);color:#fff;text-decoration:none;font-weight:800;
+}
+.webcam-note{margin:0 2px 12px}
+
 @media (min-width:640px){
   .grid2{grid-template-columns:1fr 1fr}
   .hero-photo{height:320px}
@@ -236,6 +284,8 @@ body[data-hub="past"] .dock{display:none}
   .wrap{padding-bottom:48px}
   .dock{display:none}
   #toast{bottom:22px}
+  .webcam-grid{grid-template-columns:1fr 1fr}
+  .alt-gallery figure{flex-basis:48%}
 }
 @media (max-width:380px){
   .switcher button{padding:0 10px;font-size:13px}
@@ -1153,7 +1203,7 @@ function viewToggle() {
 
 function renderHeader(trip) {
   const cd = countdownText(trip);
-  const jumps = [["#itinerary", "Our week"], ["#flights", "Flights & car"], ["#stays", "Stays"], ["#packing", "Packing"], ["#essentials", "Handy info"]];
+  const jumps = [["#itinerary", "Our week"], ["#webcams", "Webcams"], ["#flights", "Flights & car"], ["#stays", "Stays"], ["#packing", "Packing"], ["#essentials", "Handy info"]];
   if (state.parents) { jumps.push(["#todo", "To-do"], ["#budget", "Budget"]); }
   jumps.push(["#memories", "Memories"]);
   return '<header class="hero" id="top">' +
@@ -1210,6 +1260,7 @@ function dayBlock(trip, day) {
       (day.getting ? '<div class="getting"><b>How we get there:</b> ' + esc(kidsSafeText(day.getting)) + '</div>' : "") + parentDayNote + extLinks(day.links) + '</div>' : "") +
     (items.length ? '<ul class="timeline">' + items.map((it) => eventCard(trip, it)).join("") + '</ul>'
       : '<p class="empty">Nothing in this part of Day ' + day.n + '.</p>') +
+    dayWinterExtras(day) +
     '</div>';
 }
 
@@ -1225,7 +1276,7 @@ function renderItinerary(trip) {
   const refreshed = s.refreshedAt || (trip.weatherSeed && trip.weatherSeed.refreshedAt) || "";
   return '<section class="block" id="itinerary"><div class="block-head"><h2>Our week</h2>' +
     (refreshed ? '<span class="sub">Weather updated ' + esc(refreshed) + '</span>' : "") + '</div>' +
-    tabs + pills + shown.map((d) => dayBlock(trip, d)).join("") + '</section>';
+    tabs + pills + '<p class="small" style="margin:0 2px 10px"><a href="#webcams">Live mountain webcams</a></p>' + shown.map((d) => dayBlock(trip, d)).join("") + '</section>';
 }
 
 /* ---------------- Flights, hire & stays ---------------- */
@@ -1411,6 +1462,270 @@ function renderPast() {
     (list.length ? '<div class="archive">' + list.map(pastCard).join("") + '</div>' : '<p class="empty">No past trips yet.</p>') + '</section>';
 }
 
+
+/* ---------------- Winter statuses, webcams & alternatives ---------------- */
+const CHECKED_OVERALL = "Checked 23 Dec 2026, 08:00 GMT";
+const CHECKED_VT = "Checked 23 Dec 2026, 07:46 GMT";
+const CHECKED_BACHLEDKA = "Checked 23 Dec 2026, 08:00 GMT";
+
+const WEBCAMS = [
+  {
+    id: "webcam-hrebienok",
+    name: "Hrebienok / Starý Smokovec",
+    place: "Hrebienok I, 1,285 m",
+    thumb: "https://cdn-dwh.tmr.sk/api/v2/file-fetch/uploads/cams/cam-43.jpg",
+    thumbAlt: "Live webcam still from Hrebienok",
+    live: "https://www.vt.sk/en/resort/resort-info/webcameras/hrebienok-i-1285-m-nm",
+    extra: { label: "Hrebienok II / Starý Smokovec webcam", href: "https://www.vt.sk/en/resort/resort-info/webcameras/hrebienok-ii-1285-m-nm" }
+  },
+  {
+    id: "webcam-bachledka",
+    name: "Bachledka Ski & Sun",
+    place: "Treetop Walk / upper gondola, Spišská Magura",
+    thumb: "https://imageserver.webcamera.pl/miniaturki/poludnie_cam_ff70f5.jpg",
+    thumbAlt: "Live webcam still from Bachledka by the Treetop Walk",
+    live: "https://bachledka.sk/en/webcams-bachledka-live",
+    extra: { label: "Bachledova dolina slope camera", href: "https://player.webcamera.pl/poludnie_cam_70505d?new" }
+  },
+  {
+    id: "webcam-strbske",
+    name: "Štrbské Pleso",
+    place: "Štrbské Pleso I, 1,386 m",
+    thumb: "https://cdn-dwh.tmr.sk/api/v2/file-fetch/uploads/cams/cam-38.jpg",
+    thumbAlt: "Live webcam still from Štrbské Pleso",
+    live: "https://www.vt.sk/en/resort/resort-info/webcameras/strbske-pleso-i-1386-mnm",
+    extra: { label: "Solisko ski-area webcam", href: "https://www.vt.sk/en/resort/resort-info/webcameras/solisko-1814-m-nm" }
+  },
+  {
+    id: "webcam-lomnica",
+    name: "Tatranská Lomnica",
+    place: "Tatranská Lomnica, 904 m",
+    thumb: "https://cdn-dwh.tmr.sk/api/v2/file-fetch/uploads/cams/cam-36.jpg",
+    thumbAlt: "Live webcam still from Tatranská Lomnica",
+    live: "https://www.vt.sk/en/resort/resort-info/webcameras/tatranska-lomnica-904-m-nm"
+  }
+];
+
+function statusPill(kind) {
+  const label = kind === "green" ? "Confirmed open"
+    : kind === "red" ? "Confirmed closed"
+    : "Status not confirmed — check before travelling";
+  return '<span class="status-pill ' + kind + '">' + label + "</span>";
+}
+function checkedAt(text) {
+  return '<span class="checked-at">' + esc(text || CHECKED_OVERALL) + "</span>";
+}
+function parentPrice(text) {
+  return state.parents && text ? '<div><span class="cost">' + esc(text) + "</span></div>" : "";
+}
+function extBtn(href, label, primary) {
+  return '<a class="btn' + (primary ? " primary" : "") + '" target="_blank" rel="noopener noreferrer" href="' + esc(href) + '">' + esc(label) + "</a>";
+}
+function photoGallery(photos) {
+  return '<div class="alt-gallery">' + photos.map((p) =>
+    "<figure><img src=\"" + esc(p.src) + "\" alt=\"" + esc(p.alt) + "\" loading=\"lazy\" decoding=\"async\" referrerpolicy=\"no-referrer\">" +
+    (p.caption ? "<figcaption>" + esc(p.caption) + "</figcaption>" : "") + "</figure>"
+  ).join("") + "</div>";
+}
+function statusRows(rows) {
+  return '<ul class="status-list">' + rows.map((r) =>
+    "<li><span class=\"name\">" + esc(r.name) + "</span>" + statusPill(r.kind) +
+    (r.detail ? '<span class="detail">' + esc(r.detail) + "</span>" : "") +
+    checkedAt(r.checked) + "</li>"
+  ).join("") + "</ul>";
+}
+
+function hrebienokStatusBlock() {
+  return '<div class="alt-wrap" id="hrebienok-status">' +
+    '<p class="alt-kicker">Hrebienok today</p>' +
+    '<article class="status-block"><div class="alt-body">' +
+    "<h3>Hrebienok funicular, toboggan run and Ice Dome</h3>" +
+    "<p>Our original Christmas Day plan is still the traditional 2.5 km toboggan run, dropping from Hrebienok at about 1,285 m down to Starý Smokovec at about 1,018 m. We ride the funicular up from Starý Smokovec, about a 2 minute drive or a 10 minute walk from Grand Hotel Bellevue.</p>" +
+    "<p>The toboggan run can stay closed even when there has been significant snowfall, because the complete 2.5 km route must be sufficiently covered and safe. Snow depth on its own is not the same as the attraction being open.</p>" +
+    statusRows([
+      { name: "Hrebienok funicular", kind: "green", detail: "Starý Smokovec – Hrebienok is open on the official lift status. Typical winter hours are 08:30–17:30; Christmas Day hours still need a check on the morning.", checked: CHECKED_VT },
+      { name: "2.5 km Toboggan Run (No. 13)", kind: "red", detail: "Confirmed closed. Official slope status shows 0 cm and Unsuitable. Daytime hours, when it can run, are 08:30–16:00.", checked: CHECKED_VT },
+      { name: "Tatra Ice Dome", kind: "green", detail: "Open daily 09:00–17:15, free entry. This is the published daily schedule for the 2026/27 season.", checked: CHECKED_OVERALL }
+    ]) +
+    '<div class="alt-actions">' +
+      extBtn("https://www.vt.sk/en/activities/winter-activities/sledging-in-hrebienok", "Official Hrebienok status", true) +
+      extBtn("https://www.vt.sk/en/info/info/cableways-opening-hours", "Funicular times") +
+      extBtn("https://www.vt.sk/en/price-lists/cableways-pricing", "Funicular tickets") +
+      extBtn("https://www.vt.sk/en/resort/resort-info/webcameras/hrebienok-i-1285-m-nm", "Hrebienok live webcam") +
+    "</div>" +
+    parentPrice("Funicular prices change by date. Under-6s travel free with an adult. Day sledging tickets, when the run is open, are sold at the ticket office by the funicular.") +
+    '<a class="day-jump" href="#webcams">See all live webcams</a>' +
+    "</div></article></div>";
+}
+
+function iceDomeCard() {
+  return '<article class="alt-card" id="alt-ice-dome">' +
+    photoGallery([
+      { src: "https://www.vt.sk/fileadmin/_processed_/e/c/csm_MH-foto_Tatransky_Ladovy_Dom_2026_TF-1_11_c18e355df7.jpg", alt: "The Tatra Ice Dome lit as an ice basilica", caption: "Tatra Ice Dome, 2026/27 season · vt.sk" },
+      { src: "https://www.vt.sk/fileadmin/_processed_/e/f/csm_MH-foto_Tatransky_Ladovy_Dom_2026_TF-1_14_8931a80395.jpg", alt: "Ice sculptures inside the Tatra Ice Dome", caption: "Ice sculptures inside the dome · vt.sk" },
+      { src: "https://www.vt.sk/fileadmin/_processed_/f/3/csm_MH-foto_Tatransky_Ladovy_Dom_2026_TF-1_18_f01c7ee8be.jpg", alt: "Ice sculpture of St Francis in the Tatra Ice Dome", caption: "St Francis ice sculpture · vt.sk" },
+      { src: "https://www.vt.sk/fileadmin/_processed_/8/8/csm_Hrebienok_zima__3__50e0495ebf.png", alt: "Snowy Hrebienok with the funicular in winter", caption: "Snowy Hrebienok and the funicular · vt.sk" },
+      { src: "https://www.vt.sk/fileadmin/_processed_/9/9/csm_Hrebienok_zima__4__72bbf512d9.png", alt: "Hrebienok funicular in winter with skiers", caption: "Funicular in winter · vt.sk" }
+    ]) +
+    '<div class="alt-body">' +
+    '<p class="alt-kicker">First alternative if sledging stays closed</p>' +
+    "<h3>Tatra Ice Dome and Hrebienok funicular</h3>" +
+    "<p>If the toboggan run is closed, we can still make a lovely winter morning of it: ride the funicular up from Starý Smokovec, wander through the ice cathedral, and take photographs in the snow. This year’s Ice Dome theme is St Francis: the Basilica of St Mary of the Angels in Assisi and the Portiuncula, with an ice nativity scene. Entry is free, and it is open daily 09:00–17:15.</p>" +
+    '<div class="alt-meta"><span class="alt-chip">Hrebienok, Starý Smokovec</span><span class="alt-chip">About 2 min drive · 10 min walk from Bellevue</span><span class="alt-chip">About 2–3 hours</span></div>' +
+    statusRows([
+      { name: "Hrebienok funicular", kind: "green", detail: "Open on the official lift status, so we can still get up to the Ice Dome.", checked: CHECKED_VT },
+      { name: "Tatra Ice Dome", kind: "green", detail: "Open daily 09:00–17:15, free entry. Season 13 Nov 2026 – 18 Apr 2027.", checked: CHECKED_OVERALL }
+    ]) +
+    '<div class="alt-actions">' +
+      extBtn("https://www.vt.sk/en/activities/event/tatra-temple-of-ice", "Ice Dome official page", true) +
+      extBtn("https://www.vt.sk/en/resort/resort-info/cableway-trips/hrebienok", "Funicular trip info") +
+      extBtn("https://www.vt.sk/en/price-lists/cableways-pricing", "Tickets and prices") +
+      extBtn("https://www.vt.sk/en/resort/resort-info/webcameras/hrebienok-i-1285-m-nm", "Hrebienok webcam") +
+    "</div>" +
+    parentPrice("Ice Dome: free. Funicular fares are flexible by date; check the official price list before we travel.") +
+    "</div></article>";
+}
+
+function bachledkaCard() {
+  return '<article class="alt-card" id="alt-bachledka">' +
+    photoGallery([
+      { src: "https://bachledka.sk/uploads/bachledka-belianske-tatry-1793796227-vi6y.webp", alt: "Snow-covered Bachledka resort with the Belianske Tatras", caption: "Snowy Bachledka and the Belianske Tatras · bachledka.sk" },
+      { src: "https://bachledka.sk/uploads/rodinna-sankovacka-v-bachledke-1793715884-hiz8.webp", alt: "Family sledging at Bachledka", caption: "Family sledging at Bachledka · bachledka.sk" },
+      { src: "https://bachledka.sk/uploads/sakarska-draha-bachledka-1793715886-jqsv.webp", alt: "Sledging track through the forest at Bachledka", caption: "Sledging track at Bachledka · bachledka.sk" },
+      { src: "https://bachledka.sk/uploads/chodnik-korunami-stromov-mraz-1793696905-ko1h.webp", alt: "Bachledka Treetop Walk in winter frost", caption: "Treetop Walk in winter frost · bachledka.sk" },
+      { src: "https://bachledka.sk/uploads/koruny-stromov-zima-1793697836-6dxe.webp", alt: "Bachledka Treetop Walk tower in snow", caption: "Treetop Walk tower in snow · bachledka.sk" },
+      { src: "https://bachledka.sk/uploads/kabinova-lanovka-zima.webp", alt: "Bachledka cable car in snowy conditions", caption: "Cable car in the snow · bachledka.sk" },
+      { src: "https://bachledka.sk/assets/img/bachledka-zima.webp", alt: "Snowy gondolas and frosted trees at Bachledka", caption: "Gondolas and frosted trees · bachledka.sk" }
+    ]) +
+    '<div class="alt-body">' +
+    '<p class="alt-kicker">Full-day alternative excursion</p>' +
+    "<h3>Bachledka Ski &amp; Sun</h3>" +
+    "<p>If we want a full snow day away from Hrebienok, Bachledka in Bachledova dolina, Ždiar, is our priority alternative. We can ride the gondola, walk the Treetop Walk, and try the short Fun Zone sledging run. The long main sledging run is a separate attraction, and it is closed today.</p>" +
+    '<div class="alt-meta"><span class="alt-chip">Bachledova dolina, Ždiar</span><span class="alt-chip">About 25 min drive from Bellevue</span><span class="alt-chip">Full day, about 4–6 hours</span></div>' +
+    statusRows([
+      { name: "Fun Zone sledging run (No. 14, 100 m)", kind: "green", detail: "The short Fun Zone run is open. This is not the 2.5 km main run.", checked: CHECKED_BACHLEDKA },
+      { name: "Main sledging run (No. 13, 2.5 km)", kind: "red", detail: "Confirmed closed. The official table lists the Spišská Magura ridge to Bachledova dolina run as Closed.", checked: CHECKED_BACHLEDKA },
+      { name: "Treetop Walk", kind: "green", detail: "Open. Christmas note: open daily from 09:00, last entry 1 hour before closing. Winter hours 09:00–16:00.", checked: CHECKED_BACHLEDKA },
+      { name: "Gondola / cable car", kind: "green", detail: "The 10-seater Bachledka gondola is open. The ride is under 7 minutes.", checked: CHECKED_BACHLEDKA },
+      { name: "Skiing and snow activities", kind: "green", detail: "Partly open: 8 of 13 lifts and 5 of 12 slopes in operation. Open now: Bachledka I, Bachledka Fun Slope, Hrebeň, Furmanec I, Furmanec II, the gondola and the Franková 6-seat chairlift. Closed: the Jezersko side (Slalomák, Majstrák I/II, TC Krajňačka) on 22–23 Dec because of weather. Skiing hours in Bachledova dolina and Franková: 08:30–15:30.", checked: CHECKED_BACHLEDKA }
+    ]) +
+    "<p class=\"small muted\">Christmas resort hours: 24 Dec 08:30–14:00; 25 Dec 08:30–16:00. Snow depth of 70 cm is a snow reading, not proof that every attraction is open. Evening Winter Wonderland lights and evening sledding open from 26 Dec.</p>" +
+    '<div class="alt-actions">' +
+      extBtn("https://bachledka.sk/en/", "Official website", true) +
+      extBtn("https://bachledka.sk/en/slopes-and-trails", "Live slope status") +
+      extBtn("https://bachledka.sk/en/webcams-bachledka-live", "Bachledka webcam") +
+      extBtn("https://bachledka.sk/en/ticket-prices", "Tickets") +
+      extBtn("https://bachledka.sk/en/opening-hours", "Opening hours") +
+      extBtn("https://bachledka.sk/en/sledding", "Sledding info") +
+    "</div>" +
+    parentPrice("Treetop Walk + cable car round trip: adult €30 on site / €29 online; child €24 / €23; family 2+2 €79 / €77. Cable car only: adult €17, child €14. Main-run sledding tickets apply only if that run reopens.") +
+    "</div></article>";
+}
+
+function strbskeCard() {
+  return '<article class="alt-card" id="alt-strbske">' +
+    photoGallery([
+      { src: "https://upload.wikimedia.org/wikipedia/commons/9/9d/Szczyrbskie_pleso.JPG", alt: "Frozen snow-covered Štrbské Pleso with mountain peaks", caption: "Frozen Štrbské Pleso · Ricardo77, CC BY-SA 3.0, Wikimedia Commons" },
+      { src: "https://upload.wikimedia.org/wikipedia/commons/6/6b/Sneh_na_%C5%A0trbskom_Plese.22_Slovakia_1.jpg", alt: "Snowy Štrbské Pleso lake and village in winter", caption: "Snowy lake and village · Ing.Mgr.Jozef Kotulič, CC BY-SA 4.0, Wikimedia Commons" },
+      { src: "https://upload.wikimedia.org/wikipedia/commons/4/48/Panorama_StrbskePleso.jpg", alt: "Snowy panorama of Štrbské Pleso", caption: "Winter panorama · JSB, CC BY-SA 3.0, Wikimedia Commons" },
+      { src: "https://www.vt.sk/fileadmin/_processed_/3/e/csm_Strbske_Pleso_zima__7__0af15043aa.png", alt: "Skiers on a groomed slope at Štrbské Pleso", caption: "Štrbské Pleso ski slopes · vt.sk" }
+    ]) +
+    '<div class="alt-body">' +
+    '<p class="alt-kicker">Mountain day details</p>' +
+    "<h3>Štrbské Pleso</h3>" +
+    "<p>Our Boxing Day snow plan stays at Štrbské Pleso: skiing and lifts, a winter look at the lake, and time for mountain photographs. Please check snow tubing locally before we promise it — it is not confirmed open.</p>" +
+    '<div class="alt-meta"><span class="alt-chip">High Tatras</span><span class="alt-chip">About 32 min drive from Bellevue</span><span class="alt-chip">Half to full day, about 3–5 hours</span></div>' +
+    statusRows([
+      { name: "Skiing and lifts", kind: "green", detail: "Open: Solisko Express, Furkota, Medvedia kopa and Junior lifts. Open slopes include Solisko, Furkotka and Esíčko. Slope snow depths of 50–80 cm describe the pistes, not every family activity.", checked: CHECKED_VT },
+      { name: "Winter walk around the lake", kind: "amber", detail: "A flat loop around the lake takes about 45 minutes. No live open/closed status is published for the path.", checked: CHECKED_OVERALL },
+      { name: "Snow tubing and family winter activities", kind: "amber", detail: "Snow tubing is drawn on the ski map, but it is not on the live slope table and no official page confirms it is operating. Check locally rather than treating it as available.", checked: CHECKED_OVERALL }
+    ]) +
+    '<div class="alt-actions">' +
+      extBtn("https://www.vt.sk/en/stredisko/strediska/strbske-pleso", "Official resort page", true) +
+      extBtn("https://www.vt.sk/en/resort/resort-info/lifts-and-slopes", "Live conditions") +
+      extBtn("https://www.vt.sk/en/resort/resort-info/webcameras/strbske-pleso-i-1386-mnm", "Štrbské Pleso webcam") +
+      extBtn("https://www.vt.sk/en/price-lists/cableways-pricing", "Tickets") +
+      extBtn("https://www.vt.sk/en/moutains/winter-atractions/winter-hiking", "Winter walks") +
+    "</div>" +
+    parentPrice("Cable-car prices are flexible by date. Comfort parking is €20/day if booked on gopass.travel; the central car park is €10/day with the ski bus.") +
+    '<a class="day-jump" href="#webcam-strbske">Jump to the Štrbské Pleso webcam</a>' +
+    "</div></article>";
+}
+
+function aquaCityCard() {
+  return '<article class="alt-card" id="alt-aquacity">' +
+    photoGallery([
+      { src: "https://aquacity.sk/wp-content/uploads/2022/05/AquaCity_Poprad_Blue_Sapphire_web_08.jpg", alt: "Indoor thermal pool Blue Sapphire at AquaCity Poprad", caption: "Blue Sapphire indoor thermal pool · aquacity.sk" },
+      { src: "https://aquacity.sk/wp-content/uploads/2022/04/AquaCity_Poprad_Blue_Diamond_web_09-2.jpg", alt: "Indoor pool Blue Diamond at AquaCity Poprad", caption: "Blue Diamond indoor pool · aquacity.sk" },
+      { src: "https://aquacity.sk/wp-content/uploads/2026/11/Treasure-Island-1920x1080-1.png", alt: "Treasure Island children's pool slides at AquaCity", caption: "Treasure Island children's pool · aquacity.sk" },
+      { src: "https://aquacity.sk/wp-content/uploads/2024/03/AquaCity_Poprad_Leto_MH_web_088.jpg", alt: "Water slides behind swimmers at AquaCity Poprad", caption: "Water slides · aquacity.sk" },
+      { src: "https://aquacity.sk/wp-content/uploads/2022/05/Bazen_Panorama2_web.jpg", alt: "Blue-lit indoor thermal pools at AquaCity", caption: "Thermal pools · aquacity.sk" },
+      { src: "https://aquacity.sk/wp-content/uploads/2022/05/AquaCity_vonkajsie_bazeny_12.jpg", alt: "Outdoor thermal pools at AquaCity Poprad", caption: "Outdoor thermal pools (open year-round) · aquacity.sk" }
+    ]) +
+    '<div class="alt-body">' +
+    '<p class="alt-kicker">Preferred bad-weather alternative</p>' +
+    "<h3>AquaCity Poprad</h3>" +
+    "<p>If the weather turns, AquaCity is our warm indoor plan: heated swimming pools, water slides, thermal pools and outdoor heated pools. Only the published opening hours are available — there is no live operational status feed — so we treat the aquapark as unconfirmed until we check again.</p>" +
+    '<div class="alt-meta"><span class="alt-chip">Poprad</span><span class="alt-chip">About 15 min drive from Bellevue</span><span class="alt-chip">About 3–5 hours, or a full day</span></div>' +
+    statusRows([
+      { name: "Aquapark, indoor and outdoor thermal pools", kind: "amber", detail: "Published hours only. No live open/closed indicator, and no closure notice for the aquapark.", checked: CHECKED_OVERALL },
+      { name: "Treasure Island children's pool", kind: "red", detail: "Temporarily closed for renovations on 23 Dec, expected to reopen on 24 Dec 2026. For our 27 Dec visit, check again that it has reopened.", checked: CHECKED_OVERALL },
+      { name: "Water slides", kind: "amber", detail: "Black Hole and Twister are listed as year-round slides. Family, Fun Park, Kamikadze and Rafting slides are listed as summer slides. No live status.", checked: CHECKED_OVERALL },
+      { name: "Outdoor heated pools", kind: "amber", detail: "The outdoor thermal pool and relaxation pool are listed as year-round. No live status.", checked: CHECKED_OVERALL }
+    ]) +
+    "<p><b>Christmas opening hours:</b> 24 Dec 10:00–15:00; 25–27 Dec 10:00–20:00.</p>" +
+    '<div class="alt-actions">' +
+      extBtn("https://aquacity.sk/en/", "Official website", true) +
+      extBtn("https://aquacity.sk/en/aquapark-pricelist/", "Tickets") +
+      extBtn("https://aquacity.sk/en/otvaracie-hodiny/", "Opening hours") +
+      extBtn("https://aquacity.sk/en/pools/", "Pools") +
+      extBtn("https://aquacity.sk/en/water-slides/", "Water slides") +
+    "</div>" +
+    parentPrice("Family all-day entry for 4: from €85 e-shop, €99 at the cash desk. All-day adult from €28 / €36; child or student from €23 / €31.") +
+    '<a class="day-jump" href="#webcams">See mountain webcams before we decide</a>' +
+    "</div></article>";
+}
+
+function dayWinterExtras(day) {
+  if (state.filter !== "all" && state.filter !== "snow") return "";
+  if (day.n === 3) {
+    return hrebienokStatusBlock() +
+      '<div class="alt-wrap"><p class="alt-kicker">If we need a different Christmas Day plan</p>' +
+      '<p class="alt-lead">These stay underneath today’s booked Hrebienok plan. We only switch if the toboggan run is still closed or we fancy a bigger snow day.</p>' +
+      iceDomeCard() + bachledkaCard() +
+      '<a class="day-jump" href="#webcam-hrebienok">Hrebienok webcam</a> · <a class="day-jump" href="#webcam-bachledka">Bachledka webcam</a></div>';
+  }
+  if (day.n === 4) {
+    return '<div class="alt-wrap"><p class="alt-kicker">Live status for our mountain day</p>' +
+      '<p class="alt-lead">Our Štrbské Pleso plan stays as booked. These notes sit underneath, so we can see what is confirmed before we drive.</p>' +
+      strbskeCard() +
+      '<a class="day-jump" href="#webcams">See all live webcams</a></div>';
+  }
+  if (day.n === 5) {
+    return '<div class="alt-wrap"><p class="alt-kicker">Bad-weather notes for today</p>' +
+      '<p class="alt-lead">AquaCity remains our planned flexible day. These details sit underneath, with Christmas hours and a clear unconfirmed status.</p>' +
+      aquaCityCard() +
+      '<a class="day-jump" href="#webcam-lomnica">Tatranská Lomnica webcam</a> · <a class="day-jump" href="#webcams">All webcams</a></div>';
+  }
+  return "";
+}
+
+function renderWebcams() {
+  return '<section class="block" id="webcams"><div class="block-head"><h2>Live webcams</h2><span class="sub">' + esc(CHECKED_OVERALL) + "</span></div>" +
+    '<p class="webcam-note muted small">These pictures show the weather and snow on the mountain. They do not tell us whether a toboggan run, lift or pool is open — check the status pills for that.</p>' +
+    '<div class="webcam-grid">' + WEBCAMS.map((cam) =>
+      '<article class="webcam-card" id="' + esc(cam.id) + '">' +
+        '<div class="thumb"><img src="' + esc(cam.thumb) + '" alt="' + esc(cam.thumbAlt) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>' +
+        '<div class="body"><h3>' + esc(cam.name) + '</h3><p class="small muted">' + esc(cam.place) + "</p>" +
+        checkedAt(CHECKED_OVERALL) +
+        '<a class="webcam-live" target="_blank" rel="noopener noreferrer" href="' + esc(cam.live) + '">View Live Webcam</a>' +
+        (cam.extra ? '<div class="alt-actions">' + extBtn(cam.extra.href, cam.extra.label) + "</div>" : "") +
+        "</div></article>"
+    ).join("") + "</div>" +
+    '<p class="small" style="margin-top:12px"><a href="https://www.vt.sk/en/resort/resort-info/webcameras" target="_blank" rel="noopener noreferrer">All High Tatras webcams</a></p>' +
+    "</section>";
+}
+
 /* ---------------- Main render ---------------- */
 function render() {
   const focusId = document.activeElement && document.activeElement.id;
@@ -1426,11 +1741,11 @@ function render() {
     if (list.length > 1) {
       html += '<div class="pills" role="group" aria-label="Choose trip">' + list.map((t) => '<button type="button" data-trip="' + esc(t.id) + '" aria-pressed="' + (t.id === trip.id) + '">' + esc(t.title) + '</button>').join("") + '</div>';
     }
-    html += renderHeader(trip) + renderItinerary(trip) + renderFlightsHire(trip) + renderStays(trip) +
+    html += renderHeader(trip) + renderItinerary(trip) + renderWebcams() + renderFlightsHire(trip) + renderStays(trip) +
       renderTodo(trip) + renderBudget(trip) + renderWeatherArchive(trip) +
       renderPacking(trip) + renderEssentials(trip) + renderMemories(trip) + renderDock(trip);
   }
-  html += '<footer class="foot">Made for our family · Weather from Open-Meteo · Photos via Wikimedia Commons</footer>';
+  html += '<footer class="foot">Made for our family · Weather from Open-Meteo · Photos via Wikimedia Commons and official resort sites</footer>';
   app.innerHTML = html;
   document.body.dataset.view = state.parents ? "parents" : "kids";
   document.body.dataset.hub = state.hub;
